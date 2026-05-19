@@ -1,0 +1,1535 @@
+<html lang="fr"><head>
+<meta charset="UTF-8">
+<title>Import Factures EPISAVEURS</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+* { box-sizing: border-box; }
+body { font-family: Arial; background:#f5f7fa; padding:0; margin:0; }
+
+/* ── TOP BAR ── */
+.topbar {
+    background:#2c3e50; color:white;
+    padding:14px 24px;
+    display:flex; align-items:center; gap:16px;
+}
+.topbar h1 { margin:0; font-size:18px; flex:1; }
+
+/* ── TABS ── */
+.tabs {
+    display:flex; background:#34495e; padding:0 24px;
+    border-bottom:3px solid #4a90e2;
+}
+.tab {
+    padding:12px 24px; cursor:pointer; color:#aaa;
+    font-size:14px; font-weight:bold;
+    border-bottom:3px solid transparent; margin-bottom:-3px;
+    transition: color 0.2s;
+    position: relative;
+}
+.tab:hover { color:white; }
+.tab.active { color:white; border-bottom-color:#4a90e2; }
+.tab .badge-tab {
+    background:#e74c3c; color:white;
+    border-radius:10px; padding:1px 7px; font-size:11px;
+    margin-left:6px;
+}
+
+/* ── CONTENT ── */
+.tab-content { display:none; padding:24px; }
+.tab-content.active { display:block; }
+
+/* ── DROP ZONE ── */
+#dropZone {
+    border:2px dashed #4a90e2; padding:40px; text-align:center;
+    border-radius:12px; background:white; cursor:pointer;
+    font-size:16px; color:#555; transition:background 0.2s;
+    margin-bottom:24px;
+}
+#dropZone:hover { background:#eef5ff; }
+
+/* ── CARDS ── */
+#facturesContainer {
+    display:grid; gap:15px;
+    grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+}
+.card {
+    background:white; border-radius:12px; padding:15px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.1); position:relative;
+}
+.card h3 { margin:0 0 5px 0; font-size:14px; color:#333; }
+.card .fname { font-size:12px; color:#666; margin-bottom:8px; word-break:break-all; }
+.file-header {
+    font-size:10px; color:#999; word-break:break-all;
+    background:#f9f9f9; padding:5px; border-radius:4px; margin-bottom:8px;
+}
+.actions { display:flex; gap:6px; margin-top:10px; }
+.actions button {
+    flex:1; border:none; padding:8px 4px;
+    border-radius:6px; cursor:pointer; font-size:13px; font-weight:bold;
+}
+.btn-download         { background:#4CAF50; color:white; }
+.btn-download:disabled { background:#aaa; color:#eee; cursor:not-allowed; }
+.btn-view     { background:#2196F3; color:white; }
+.btn-done     { background:#ccc; color:#555; }
+.avoir { background:#fff0f0 !important; border:2px solid #dc3545; }
+.badge-avoir {
+    position:absolute; top:10px; right:10px;
+    background:red; color:white;
+    padding:3px 8px; border-radius:6px; font-size:11px; font-weight:bold;
+}
+.done-card { background:#d4edda !important; }
+
+.warn-block {
+    background:#fff3cd; border:1px solid #ffc107; border-radius:8px;
+    padding:8px 12px; font-size:12px; color:#856404; margin-bottom:6px;
+}
+.ok-block {
+    background:#d4edda; border:1px solid #28a745; border-radius:8px;
+    padding:8px 12px; font-size:12px; color:#155724; margin-bottom:6px;
+}
+
+/* ── MAPPING TAB ── */
+.mapping-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:16px; flex-wrap:wrap; gap:10px;
+}
+.mapping-header h2 { margin:0; font-size:16px; color:#333; }
+
+.mapping-info {
+    background:#eaf0ff; border-left:4px solid #4a90e2;
+    padding:12px 16px; border-radius:6px; font-size:13px;
+    color:#333; margin-bottom:20px; line-height:1.6;
+}
+
+.mapping-table { width:100%; border-collapse:collapse; font-size:13px; }
+.mapping-table th {
+    background:#f0f4ff; color:#444; padding:10px 12px;
+    text-align:left; border-bottom:2px solid #ddd; white-space:nowrap;
+}
+.mapping-table td { padding:8px 12px; border-bottom:1px solid #eee; vertical-align:middle; }
+.mapping-table tr:hover td { background:#fafcff; }
+
+.mapping-table input {
+    border:1px solid #ddd; border-radius:6px;
+    padding:6px 10px; font-size:13px; width:140px; outline:none;
+}
+.mapping-table input:focus { border-color:#4a90e2; }
+.mapping-table input.valid   { border-color:#28a745; background:#f0fff4; }
+.mapping-table input.invalid { border-color:#dc3545; background:#fff5f5; }
+
+.status-dot {
+    display:inline-block; width:10px; height:10px;
+    border-radius:50%; margin-right:6px;
+}
+.dot-ok  { background:#28a745; }
+.dot-nok { background:#e74c3c; }
+
+.btn-save-mapping {
+    background:#4a90e2; color:white; border:none;
+    padding:11px 24px; border-radius:8px; cursor:pointer;
+    font-size:14px; font-weight:bold;
+}
+.btn-save-mapping:hover { background:#357abd; }
+
+.btn-export-html {
+    background:#8e44ad; color:white; border:none;
+    padding:11px 24px; border-radius:8px; cursor:pointer;
+    font-size:14px; font-weight:bold;
+}
+.btn-export-html:hover { background:#7d3c98; }
+
+.empty-state {
+    text-align:center; padding:60px 20px; color:#aaa; font-size:15px;
+}
+
+/* ── POPUP ── */
+#popup {
+    position:fixed; top:0; left:0; width:100%; height:100%;
+    background:rgba(0,0,0,0.65);
+    display:none; justify-content:center; align-items:center; z-index:1000;
+}
+.popup-content {
+    background:white; width:95%; max-width:1000px; height:92vh;
+    border-radius:14px; padding:24px; overflow-y:auto;
+    display:flex; flex-direction:column; gap:18px;
+}
+.popup-content h2 { margin:0; color:#333; border-bottom:2px solid #4a90e2; padding-bottom:8px; }
+
+.section-title {
+    font-size:12px; font-weight:bold; color:#4a90e2;
+    text-transform:uppercase; letter-spacing:1px; margin-bottom:10px;
+}
+.header-grid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px;
+}
+.field-block label { display:block; font-size:11px; color:#888; margin-bottom:3px; }
+.field-block input {
+    width:100%; border:1px solid #ddd; border-radius:6px;
+    padding:6px 8px; font-size:13px; outline:none;
+}
+.field-block input:focus { border-color:#4a90e2; }
+
+.lines-wrap { overflow-x:auto; }
+.lines-table { width:100%; border-collapse:collapse; font-size:13px; min-width:700px; }
+.lines-table th {
+    background:#f0f4ff; color:#444; padding:8px 10px;
+    text-align:left; border-bottom:2px solid #ddd; white-space:nowrap;
+}
+.lines-table td { padding:6px 8px; border-bottom:1px solid #eee; vertical-align:middle; }
+.lines-table tr:hover td { background:#fafcff; }
+.lines-table input, .lines-table select {
+    border:1px solid #e0e0e0; border-radius:4px; padding:4px 6px; font-size:13px; outline:none;
+}
+.lines-table input:focus, .lines-table select:focus { border-color:#4a90e2; }
+
+.tag-mapped   { background:#d4edda; color:#155724; padding:2px 6px; border-radius:4px; font-size:11px; display:inline-block; }
+.tag-unmapped { background:#f8d7da; color:#721c24; padding:2px 6px; border-radius:4px; font-size:11px; display:inline-block; }
+
+.popup-actions {
+    display:flex; gap:10px; padding-top:10px;
+    border-top:1px solid #eee; flex-shrink:0;
+}
+.popup-actions button {
+    padding:10px 24px; border:none; border-radius:8px;
+    cursor:pointer; font-size:14px; font-weight:bold;
+}
+.btn-save  { background:#4CAF50; color:white; }
+.btn-close { background:#e0e0e0; color:#555; }
+
+.preview-box {
+    background:#1e1e2e; color:#a6e3a1;
+    font-family:monospace; font-size:12px;
+    padding:14px; border-radius:8px;
+    white-space:pre; overflow-x:auto; max-height:200px; overflow-y:auto;
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+    <h1>📄 Import Factures EPISAVEURS</h1>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span id="folderStatus" style="font-size:12px;opacity:0.8;">Aucun dossier sélectionné</span>
+        <button id="btnPickFolder" onclick="pickFolder()" title="Choisir un dossier de destination (Chrome/Edge)" style="background:#4a90e2;color:white;border:none;padding:8px 14px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:bold;white-space:nowrap;">
+            📁 Dossier
+        </button>
+        <button onclick="downloadAll()" style="background:#e67e22;color:white;border:none;padding:8px 16px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:bold;white-space:nowrap;">
+            ⬇ Tout télécharger
+        </button>
+    </div>
+</div>
+
+<div class="tabs">
+    <div class="tab" onclick="switchTab('factures')">🧾 Factures</div>
+    <div class="tab active" onclick="switchTab('mapping')" id="tabMapping">
+        🗂 Mapping Produits
+        <span class="badge-tab" id="mappingBadge" style="display: none;">7</span>
+    </div>
+</div>
+
+<!-- TAB: FACTURES -->
+<div class="tab-content" id="tab-factures">
+    <div id="dropZone">👉 Glissez vos PDF ici ou cliquez pour sélectionner</div>
+    <div id="facturesContainer"><div class="card">
+            <h3>🧾 Facture 8312442077</h3>
+            <div class="fname">groupe-pomona-fr - 2026-04-07T09_30_02.7343977Z - 2SESFACTURW0000231398202604078312442077.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260407;1000000697;F01;1;1000000697;20260407;VIR30;8312442077;AUTO;EUR;1;FRA;1;;288.02;288.02;23.31;U05;U05;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 11 lignes —
+                <span style="color:#27ae60">✔ 11 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187847838.7307')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187847838.7307')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187847838.7307')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 9610032146</h3>
+            <div class="fname">groupe-pomona-fr - 2026-04-08T09_18_10.3956145Z - 2MPYFACTURW0000471937202604089610032146.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260408;1000000698;F01;1;1000000698;20260408;VIR30;9610032146;AUTO;EUR;1;FRA;1;;361.63;361.63;27.05;U13;U13;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 12 lignes —
+                <span style="color:#27ae60">✔ 12 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187847910.3398')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187847910.3398')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187847910.3398')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 9610033585</h3>
+            <div class="fname">groupe-pomona-fr - 2026-04-10T09_17_27.2176015Z - 2MPYFACTURW0000969463202604109610033585.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260410;1000000698;F01;1;1000000698;20260410;VIR30;9610033585;AUTO;EUR;1;FRA;1;;197.72;197.72;17.54;U21;U21;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 12 lignes —
+                <span style="color:#27ae60">✔ 12 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187847982.0603')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187847982.0603')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187847982.0603')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 8312446388</h3>
+            <div class="fname">groupe-pomona-fr - 2026-04-13T09_19_05.4179947Z - 2SESFACTURW0001303142202604138312446388.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260413;1000000697;F01;1;1000000697;20260413;VIR30;8312446388;AUTO;EUR;1;FRA;1;;573.92;573.92;41.80;U02;U02;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 16 lignes —
+                <span style="color:#27ae60">✔ 16 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187848051.9197')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187848051.9197')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187848051.9197')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 8312447761</h3>
+            <div class="fname">groupe-pomona-fr - 2026-04-17T09_05_42.8282032Z - 2SESFACTURW0001773190202604158312447761.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260415;1000000697;F01;1;1000000697;20260415;VIR30;8312447761;AUTO;EUR;1;FRA;1;;494.41;494.41;29.11;U10;U10;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 14 lignes —
+                <span style="color:#27ae60">✔ 14 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187848120.1226')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187848120.1226')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187848120.1226')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 8312447760</h3>
+            <div class="fname">groupe-pomona-fr - 2026-04-17T09_05_43.0383980Z - 2SESFACTURW0001773189202604158312447760.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260415;1000000697;F01;1;1000000697;20260415;VIR30;8312447760;AUTO;EUR;1;FRA;1;;557.50;557.50;39.44;U25;U25;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 18 lignes —
+                <span style="color:#27ae60">✔ 18 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187848188.2156')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187848188.2156')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187848188.2156')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 8312449003</h3>
+            <div class="fname">groupe-pomona-fr - 2026-04-17T09_51_02.7713954Z - 2SESFACTURW0001997746202604168312449003.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260416;1000000697;F01;1;1000000697;20260416;VIR30;8312449003;AUTO;EUR;1;FRA;1;;335.08;335.08;27.43;U26;U26;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 15 lignes —
+                <span style="color:#27ae60">✔ 15 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187848257.6416')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187848257.6416')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187848257.6416')">✔ OK</button>
+            </div>
+        </div><div class="card avoir">
+            <h3>🧾 Facture 8312450138</h3>
+            <div class="fname">groupe-pomona-fr - 2026-04-17T10_36_21.0371046Z - 2SESFACTURW0000228749202604178312450138.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260416;1000000697;F01;1;1000000697;20260416;VIR30;8312450138;AUTO;EUR;1;FRA;1;;-15.60;-15.60;0.00;U05;U05;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 0 lignes —
+                <span style="color:#27ae60">✔ 0 mappées</span>
+                
+            </div>
+            <div class="badge-avoir">AVOIR</div>
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187848321.6833')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187848321.6833')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187848321.6833')">✔ OK</button>
+            </div>
+        </div><div class="card avoir">
+            <h3>🧾 Facture 8312452746</h3>
+            <div class="fname">groupe-pomona-fr - 2026-04-22T09_34_02.3201171Z - 2SESFACTURW0001013246202604228312452746.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260421;1000000697;F01;1;1000000697;20260421;VIR30;8312452746;AUTO;EUR;1;FRA;1;;-233.54;-233.54;0.00;U10;U10;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 0 lignes —
+                <span style="color:#27ae60">✔ 0 mappées</span>
+                
+            </div>
+            <div class="badge-avoir">AVOIR</div>
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187848390.1914')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187848390.1914')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187848390.1914')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 8312452747</h3>
+            <div class="fname">groupe-pomona-fr - 2026-04-22T09_34_02.5149909Z - 2SESFACTURW0001013248202604228312452747.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260422;1000000697;F01;1;1000000697;20260422;VIR30;8312452747;AUTO;EUR;1;FRA;1;;340.87;340.87;23.27;U17;U17;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 17 lignes —
+                <span style="color:#27ae60">✔ 17 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187848459.3762')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187848459.3762')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187848459.3762')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 8312452748</h3>
+            <div class="fname">groupe-pomona-fr - 2026-04-22T09_34_02.5562840Z - 2SESFACTURW0001013250202604228312452748.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260422;1000000697;F01;1;1000000697;20260422;VIR30;8312452748;AUTO;EUR;1;FRA;1;;297.05;297.05;23.35;U18;U18;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 11 lignes —
+                <span style="color:#27ae60">✔ 11 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187848523.9434')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187848523.9434')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187848523.9434')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 8312454953</h3>
+            <div class="fname">groupe-pomona-fr - 2026-04-27T09_24_54.3867557Z - 2SESFACTURW0001835174202604278312454953.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260427;1000000697;F01;1;1000000697;20260427;VIR30;8312454953;AUTO;EUR;1;FRA;1;;122.31;122.31;16.88;U03;U03;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 4 lignes —
+                <span style="color:#27ae60">✔ 4 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187848591.8289')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187848591.8289')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187848591.8289')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 8312455330</h3>
+            <div class="fname">groupe-pomona-fr - 2026-04-27T09_24_54.8342775Z - 2SESFACTURW0001838043202604278312455330.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260427;1000000697;F01;1;1000000697;20260427;VIR30;8312455330;AUTO;EUR;1;FRA;1;;774.12;774.12;49.89;U07-10;U07-10;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 23 lignes —
+                <span style="color:#27ae60">✔ 23 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187848685.6807')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187848685.6807')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187848685.6807')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture ?</h3>
+            <div class="fname">groupe-pomona-fr - 2026-05-04T12_38_04.9054929Z - Relevé_Groupe-Pomona_clt_0000273453_du_20260430.PDF</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260430;1000000697;F01;1;1000000697;20260430;VIR30;;AUTO;EUR;1;FRA;1;;1090.79;1090.79;78.16;U00;U00;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 0 lignes —
+                <span style="color:#27ae60">✔ 0 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187848751.673')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187848751.673')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187848751.673')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture ?</h3>
+            <div class="fname">groupe-pomona-fr - 2026-05-04T12_38_04.9552299Z - Relevé_Groupe-Pomona_clt_0000273453_du_20260430.PDF</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260430;1000000697;F01;1;1000000697;20260430;VIR30;;AUTO;EUR;1;FRA;1;;223.69;223.69;15.83;U00;U00;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 0 lignes —
+                <span style="color:#27ae60">✔ 0 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187848813.3115')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187848813.3115')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187848813.3115')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 8312460545</h3>
+            <div class="fname">groupe-pomona-fr - 2026-05-05T09_50_44.1325720Z - 2SESFACTURW0001380543202605058312460545.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260505;1000000697;F01;1;1000000697;20260505;VIR30;8312460545;AUTO;EUR;1;FRA;1;;664.89;664.89;53.61;U00;U00;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 15 lignes —
+                <span style="color:#27ae60">✔ 15 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187848882.7537')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187848882.7537')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187848882.7537')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 8312461975</h3>
+            <div class="fname">groupe-pomona-fr - 2026-05-06T09_27_29.8814239Z - 2SESFACTURW0001649034202605068312461975.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260506;1000000697;F01;1;1000000697;20260506;VIR30;8312461975;AUTO;EUR;1;FRA;1;;432.05;432.05;35.23;U25;U25;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 17 lignes —
+                <span style="color:#27ae60">✔ 17 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187848949.66')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187848949.66')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187848949.66')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 9610043987</h3>
+            <div class="fname">groupe-pomona-fr - 2026-05-06T09_27_30.0545211Z - 2MPYFACTURW0001643170202605069610043987.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260506;1000000698;F01;1;1000000698;20260506;VIR30;9610043987;AUTO;EUR;1;FRA;1;;490.88;490.88;33.79;U22;U22;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 16 lignes —
+                <span style="color:#27ae60">✔ 16 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187849016.6028')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187849016.6028')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187849016.6028')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 9610043988</h3>
+            <div class="fname">groupe-pomona-fr - 2026-05-06T09_27_30.1056230Z - 2MPYFACTURW0001643171202605069610043988.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260506;1000000698;F01;1;1000000698;20260506;VIR30;9610043988;AUTO;EUR;1;FRA;1;;353.74;353.74;24.92;U14;U14;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 15 lignes —
+                <span style="color:#27ae60">✔ 15 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187849084.6929')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187849084.6929')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187849084.6929')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 9610046226</h3>
+            <div class="fname">groupe-pomona-fr - 2026-05-12T09_29_06.2495089Z - 2MPYFACTURW0000631215202605129610046226.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260512;1000000698;F01;1;1000000698;20260512;VIR30;9610046226;AUTO;EUR;1;FRA;1;;179.24;179.24;9.86;U24;U24;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 9 lignes —
+                <span style="color:#27ae60">✔ 9 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187849150.0806')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187849150.0806')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187849150.0806')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 8312465497</h3>
+            <div class="fname">groupe-pomona-fr - 2026-05-12T09_44_23.1557799Z - 2SESFACTURW0000637014202605128312465497.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260512;1000000697;F01;1;1000000697;20260512;VIR30;8312465497;AUTO;EUR;1;FRA;1;;289.26;289.26;25.81;U26;U26;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 14 lignes —
+                <span style="color:#27ae60">✔ 14 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187849222.0176')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187849222.0176')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187849222.0176')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 9610046971</h3>
+            <div class="fname">groupe-pomona-fr - 2026-05-13T09_23_28.7861275Z - 2MPYFACTURW0000902063202605139610046971.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260513;1000000698;F01;1;1000000698;20260513;VIR30;9610046971;AUTO;EUR;1;FRA;1;;319.08;319.08;22.33;U13;U13;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 12 lignes —
+                <span style="color:#27ae60">✔ 12 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187849286.409')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187849286.409')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187849286.409')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 8312466756</h3>
+            <div class="fname">groupe-pomona-fr - 2026-05-13T09_33_45.2519335Z - 2SESFACTURW0000907720202605138312466756.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260513;1000000697;F01;1;1000000697;20260513;VIR30;8312466756;AUTO;EUR;1;FRA;1;;750.15;750.15;54.12;U02;U02;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 18 lignes —
+                <span style="color:#27ae60">✔ 18 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187849352.8474')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187849352.8474')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187849352.8474')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 8312466755</h3>
+            <div class="fname">groupe-pomona-fr - 2026-05-13T09_33_45.4033627Z - 2SESFACTURW0000907719202605138312466755.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260513;1000000697;F01;1;1000000697;20260513;VIR30;8312466755;AUTO;EUR;1;FRA;1;;571.51;571.51;35.67;U10;U10;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 19 lignes —
+                <span style="color:#27ae60">✔ 19 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187849416.354')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187849416.354')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187849416.354')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture 9610047622</h3>
+            <div class="fname">groupe-pomona-fr - 2026-05-15T09_11_57.9323007Z - 2MPYFACTURW0001236004202605159610047622.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;20260515;1000000698;F01;1;1000000698;20260515;VIR30;9610047622;AUTO;EUR;1;FRA;1;;441.45;441.45;35.59;U16;U16;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 20 lignes —
+                <span style="color:#27ae60">✔ 20 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187849487.4')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187849487.4')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187849487.4')">✔ OK</button>
+            </div>
+        </div><div class="card">
+            <h3>🧾 Facture ?</h3>
+            <div class="fname">groupenicollin-com - 2026-04-01T17_01_12.6501538Z - 01_F122004.pdf</div>
+            <div class="file-header">E;SIEGE;FASPS;;;1000000698;F01;1;1000000698;;VIR30;;AUTO;EUR;1;FRA;1;;0.00;0.00;0.00;U00;U00;RC;PRO;;;;</div>
+            <div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 0 lignes —
+                <span style="color:#27ae60">✔ 0 mappées</span>
+                
+            </div>
+            
+            <div class="actions">
+                <button class="btn-download" onclick="download('1779187849567.4539')">
+                    ⬇ TXT
+                </button>
+                <button class="btn-view" onclick="viewFacture('1779187849567.4539')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('1779187849567.4539')">✔ OK</button>
+            </div>
+        </div></div>
+</div>
+
+<!-- TAB: MAPPING -->
+<div class="tab-content active" id="tab-mapping">
+    <div class="mapping-header">
+        <h2>🗂 Gestionnaire de Mapping Produits</h2>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn-save-mapping" onclick="applyMappingEdits()">💾 Appliquer les modifications</button>
+            <button class="btn-export-html" onclick="exportNewHTML()">⬇ Exporter HTML mis à jour</button>
+        </div>
+    </div>
+
+    <div class="mapping-info">
+        ℹ️ <strong>Comment ça marche :</strong> Les produits non mappés détectés dans vos PDF apparaissent ici.
+        Renseignez le code article Sage (ex: <code>A000108</code>) puis cliquez <strong>Appliquer</strong>.
+        Ensuite cliquez <strong>Exporter HTML mis à jour</strong> pour télécharger le fichier avec le nouveau mapping intégré.
+        Remplacez ce fichier et actualisez la page (F5) — les produits seront automatiquement reconnus.
+        <br>⚠️ <strong>Le bouton ⬇ TXT est bloqué</strong> tant qu'une facture contient des produits non mappés.
+    </div>
+
+    <div id="mappingTableContainer"><div class="empty-state">✅ Tous les produits sont mappés !<br>Vous pouvez télécharger vos fichiers TXT.</div></div>
+</div>
+
+<!-- POPUP ÉDITION -->
+<div id="popup">
+  <div class="popup-content">
+    <h2>✏️ Édition Facture</h2>
+    <div>
+      <div class="section-title">📋 En-tête (Header E)</div>
+      <div class="header-grid" id="headerFields"></div>
+    </div>
+    <div>
+      <div class="section-title">📦 Lignes Produits</div>
+      <div class="lines-wrap">
+        <table class="lines-table">
+          <thead>
+            <tr>
+              <th>Idx</th><th>Code PDF</th><th>Article Sage</th>
+              <th>Désignation</th><th>Qté fact.</th>
+              <th>PU HT</th><th>TVA</th><th>MT HT</th>
+            </tr>
+          </thead>
+          <tbody id="linesBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">👁 Aperçu TXT Sage X3</div>
+      <div class="preview-box" id="previewBox"></div>
+    </div>
+    <div class="popup-actions">
+      <button class="btn-save" onclick="saveEdit()">💾 Sauvegarder</button>
+      <button class="btn-close" onclick="closePopup()">❌ Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── PDF.js worker ──
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+// ── MAPPING PRODUITS (éditable dynamiquement) ──
+// FORMAT: codePDF → articleSage
+let mapProduits = {
+    "22477": "A000143",
+    "26944": "A000101",
+    "28057": "A000152",
+    "28082": "A000149",
+    "28084": "A000150",
+    "29760": "A000126",
+    "32151": "A000148",
+    "32819": "A000109",
+    "38644": "A000111",
+    "38646": "A000111",
+    "42617": "A000101",
+    "43211": "A000153",
+    "44388": "A000120",
+    "63560": "A000144",
+    "64284": "A000099",
+    "66617": "A000118",
+    "69333": "A000107",
+    "69334": "A000106",
+    "88308": "A000114",
+    "88370": "A000112",
+    "91920": "A000106",
+    "98106": "A000123",
+    "131342": "A000125",
+    "134512": "A000100",
+    "161245": "A000114",
+    "161411": "A000112",
+    "164336": "A000117",
+    "164338": "A000116",
+    "164393": "A000115",
+    "180766": "A000130",
+    "184341": "A000113",
+    "186923": "A000123",
+    "195175": "A000122",
+    "201987": "A000108",
+    "206426": "A000119",
+    "211304": "A000127",
+    "221791": "A000121",
+    "223393": "A000141",
+    "236940": "A000147",
+    "239610": "A000098",
+    "295986": "A000147",
+    "316863": "A000112",
+    "317757": "A000114",
+    "319097": "A000109"
+};
+
+// Noms lisibles
+const nomsProduits = {
+    "22477": "Serviette blanche x100",
+    "26944": "Café moulu 1kg",
+    "28057": "Thé vert menthe 25s",
+    "28082": "Thé nr fruit rouge 25s",
+    "28084": "Thé noir citron 25s",
+    "29760": "Biscuit Petit Beurre 25g",
+    "32151": "Thé noir Earl Grey 25s",
+    "32819": "Filtre café n°4",
+    "38644": "Gobelet 25cl x50",
+    "38646": "Gobelet 18cl x50",
+    "43211": "Vinaigre blanc 1.5L",
+    "44388": "Lait ½ écrémé pdre 15g",
+    "63560": "Set de table blanc",
+    "64284": "Biscotte ss sel 15g",
+    "66617": "Chocolat pdre 32%",
+    "69333": "Eau source 1.5L",
+    "69334": "Eau source 50cl Cristaline",
+    "88308": "Gaillardise fraise 30g",
+    "88370": "Gaillardise abricot 30g",
+    "131342": "Pain épice 40g",
+    "134512": "Café moulu dose+filtre",
+    "161245": "Moelleux fraise 30g",
+    "161411": "Moelleux abricot 30g",
+    "164336": "Infusion verveine 100s",
+    "164338": "Infusion menthe 100s",
+    "164393": "Infusion camomille 100s",
+    "180766": "Berlingo pomme bio 100g",
+    "184341": "Moelleux choco-nois 30g",
+    "186923": "Pain au lait 35g",
+    "195175": "Fruits ss sucre 90g",
+    "201987": "Eau gaz 1.15L Vichy",
+    "206426": "Lait conc ½ écrémé 7.5g",
+    "211304": "Cuillère bois x100",
+    "221791": "Madeleine oeuf 25g",
+    "223393": "Biscuit Sablé Nord 20.6g",
+    "236940": "Sucre buchette 4g",
+    "239610": "Agitateur bois x1000"
+};
+
+// Descriptions extraites des PDF pour les non mappés
+let descriptionsPdf = {}; // codePdf → description brute
+
+// ── État global ──
+let factures = [];
+try { factures = JSON.parse(sessionStorage.getItem("factures")) || []; } catch(e){}
+let currentEdit = null;
+
+// ── Tabs ──
+function switchTab(name){
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    const tabs = document.querySelectorAll('.tab');
+    if(name === 'factures') tabs[0].classList.add('active');
+    if(name === 'mapping')  { tabs[1].classList.add('active'); renderMappingTable(); }
+}
+
+// ── Drop zone ──
+const dropZone  = document.getElementById("dropZone");
+const fileInput = document.createElement("input");
+fileInput.type = "file"; fileInput.accept = "application/pdf"; fileInput.multiple = true;
+fileInput.style.display = "none";
+document.body.appendChild(fileInput);
+dropZone.onclick = () => fileInput.click();
+fileInput.onchange = e => handleFiles(e.target.files);
+dropZone.ondragover = e => e.preventDefault();
+dropZone.ondrop = e => { e.preventDefault(); handleFiles(e.dataTransfer.files); };
+
+// ── Lecture PDF ──
+async function readPDF(file){
+    return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = async function(){
+            try {
+                const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(this.result) }).promise;
+                let text = "";
+                for(let i = 1; i <= pdf.numPages; i++){
+                    const page = await pdf.getPage(i);
+                    const content = await page.getTextContent();
+                    content.items.forEach(item => { text += item.str + " "; });
+                }
+                resolve(text);
+            } catch(e) { console.error("PDF.js:", e); resolve(""); }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+}
+
+async function handleFiles(files){
+    dropZone.textContent = "⏳ Lecture en cours...";
+    for(const file of files){
+        const text   = await readPDF(file);
+        const header = buildHeader(text);
+        const lines  = parseLines(text);
+        collectDescriptions(text); // capture descriptions des non-mappés
+        factures.push({ id: Date.now() + Math.random(), name: file.name, status:"new", text, header, lines });
+    }
+    save(); render(); updateMappingBadge();
+    dropZone.textContent = "👉 Glissez vos PDF ici ou cliquez pour sélectionner";
+}
+
+// Collecte les descriptions brutes pour les codes non mappés
+function collectDescriptions(text){
+    const clean = text.replace(/\s+/g,' ');
+    const re = /\d+\/\s+(\d{5,6})\s+(.+?)\s+[\d]+[,.][\d]+\s+\S+\.?\s+[\d]+[,.][\d]+\s+\S+\.?\s+[\d]+[,.][\d]+\s+E\s+[12]/g;
+    let m;
+    while((m = re.exec(clean)) !== null){
+        const code = m[1];
+        if(!mapProduits[code] && !descriptionsPdf[code]){
+            // Prend les 40 premiers caractères de la description
+            descriptionsPdf[code] = m[2].trim().substring(0,50);
+        }
+    }
+}
+
+// ── HEADER ──
+
+// ── Description dynamique ──
+function buildDescription(h) {
+  const moisMap = {
+    "01":"Janvier","02":"Février","03":"Mars","04":"Avril",
+    "05":"Mai","06":"Juin","07":"Juillet","08":"Août",
+    "09":"Septembre","10":"Octobre","11":"Novembre","12":"Décembre"
+  };
+
+  const mois = h.date ? h.date.substring(4,6) : "";
+  const moisNom = moisMap[mois] || "";
+
+  return `Collations ${h.unite} ${moisNom}`.trim();
+}
+
+
+// ── Construction header objet ──
+function buildHeader(text){
+  function extract(t,re){ 
+    const m = t.match(re); 
+    return m ? m[1].replace(",",".") : null; 
+  }
+
+  const dateM    = text.match(/du (\d{2})\.(\d{2})\.(\d{4})/);
+  const factureM = text.match(/FACTURE N° (\d+)/);
+  const clientM  = text.match(/Livr[ée]\s+(\d{6})/);
+
+  const date       = dateM    ? `${dateM[3]}${dateM[2]}${dateM[1]}` : "";
+  const facture    = factureM ? factureM[1] : "";
+  const clientId   = clientM  ? clientM[1]  : "";
+
+  const fournisseur = text.includes("SUD EST") ? "1000000697" : "1000000698";
+
+  const mapUnite = {
+    "273477":"U03","273479":"U05","273608":"U13","273611":"U19",
+    "273615":"U22","273616":"U15","273625":"U14","273631":"U21",
+    "273632":"U24","273647":"U04","273651":"U10","377801":"U25",
+    "273652":"U06","273653":"U17","273654":"U18","273655":"U02",
+    "414792":"U02-10","273656":"U12","273657":"U07-10",
+    "288410":"U26","293293":"U16"
+  };
+
+  const unite = mapUnite[clientId] || "U00";
+
+  let totalHT  = extract(text,/TOTAL HT[^0-9\-]*([\d\-,]+)/)
+              || extract(text,/Total commande[^0-9\-]*([\d\-,]+)/);
+
+  let totalTTC = extract(text,/Net à payer[^0-9\-]*([\d\-,]+)/) || totalHT;
+
+  const ht  = parseFloat(totalHT  || 0);
+  const ttc = parseFloat(totalTTC || 0);
+  const tva = Math.round((ttc - ht) * 100) / 100;
+
+  return {
+    date,
+    facture,
+    fournisseur,
+    client: clientId,
+    unite,
+    totalHT: ht.toFixed(2),
+    totalTVA: tva.toFixed(2),
+    totalTTC: ttc.toFixed(2),
+    isAvoir: String(ht < 0 || ttc < 0)
+  };
+}
+
+
+// ── Construction ligne E ──
+function buildHeaderString(h){
+  const desc = buildDescription(h);
+
+  return `E;SIEGE;FASPS;;${h.date};${h.fournisseur};F01;4;${h.fournisseur};${h.date};VIR30;${h.facture};${desc};EUR;1;FRA;1;;${h.totalHT};${h.totalHT};${h.totalTVA};SA;SC;RC;PRO;;;;`;
+}
+
+// ── Parse lignes ──
+function parseLines(text){
+    const clean = text.replace(/\s+/g,' ');
+    const re = /\d+\/\s+(\d{5,6})\s+.+?\s+([\d]+[,.][\d]+)\s+\S+\.?\s+([\d]+[,.][\d]+)\s+\S+\.?\s+([\d]+[,.][\d]+)\s+E\s+([12])\s+[\d]+[,.][\d]+/g;
+    const lignes = [];
+    let m;
+    while((m = re.exec(clean)) !== null){
+        const codePdf = m[1];
+        const qte     = m[3].replace(",",".");
+        const pu      = m[4].replace(",",".");
+        const codeTVA = m[5]==="1" ? "003" : "001";
+        const article = mapProduits[codePdf] || "";
+        lignes.push({ codePdf, article, qte, pu, codeTVA });
+    }
+    return lignes;
+}
+
+// Re-parse toutes les lignes avec le mapping actuel
+function remapAllFactures(){
+    factures.forEach(f => {
+        f.lines = parseLines(f.text);
+    });
+}
+
+// ── TXT ──
+function buildTxt(f){
+
+    const CRLF = "\r\n";
+
+    let txt = buildHeaderString(f.header) + CRLF;
+
+    const unite = f.header.unite;
+    let idx = 1000;
+
+    (f.lines || []).forEach(l => {
+
+        if(!l.article) return;
+
+        // Normaliza QTE: remove zeros decimais desnecessários
+        // ex: "72.000" → "72"  |  "6.500" → "6.5"  |  "0.180" → "0.18" (PU fica intacto)
+        const qteNorm = parseFloat(l.qte).toString();
+
+        txt += `L;${idx};${l.article};${qteNorm};${unite};${l.pu};1;${l.codeTVA}${CRLF}`;
+
+        idx += 1000;
+    });
+
+    // Linha L; final SEM \r\n depois — exactamente como o Sage espera
+    txt += `L;`;
+
+    return txt;
+}
+
+// Retourne true si la facture a des lignes non mappées (qui existent dans le PDF)
+function hasUnmapped(f){
+    return (f.lines||[]).some(l => !l.article);
+}
+
+// ── MAPPING BADGE ──
+function updateMappingBadge(){
+    // Collecte tous les codes non mappés à travers toutes les factures
+    const unmappedCodes = new Set();
+    factures.forEach(f => {
+        (f.lines||[]).forEach(l => { if(!l.article) unmappedCodes.add(l.codePdf); });
+    });
+    const badge = document.getElementById("mappingBadge");
+    if(unmappedCodes.size > 0){
+        badge.textContent = unmappedCodes.size;
+        badge.style.display = "inline";
+    } else {
+        badge.style.display = "none";
+    }
+}
+
+// ── RENDER MAPPING TABLE ──
+function renderMappingTable(){
+    // Collecte codes non mappés
+    const unmappedCodes = new Set();
+    factures.forEach(f => {
+        (f.lines||[]).forEach(l => { if(!l.article) unmappedCodes.add(l.codePdf); });
+    });
+
+    const container = document.getElementById("mappingTableContainer");
+
+    if(unmappedCodes.size === 0){
+        container.innerHTML = `<div class="empty-state">✅ Tous les produits sont mappés !<br>Vous pouvez télécharger vos fichiers TXT.</div>`;
+        return;
+    }
+
+    let html = `
+        <table class="mapping-table">
+            <thead>
+                <tr>
+                    <th>Statut</th>
+                    <th>Code PDF (fournisseur)</th>
+                    <th>Description PDF</th>
+                    <th>Article Sage X3</th>
+                    <th>Nom lisible (optionnel)</th>
+                </tr>
+            </thead>
+            <tbody>
+    `;
+
+    unmappedCodes.forEach(code => {
+        const desc = descriptionsPdf[code] || "—";
+        html += `
+            <tr id="mrow_${code}">
+                <td><span class="status-dot dot-nok" id="dot_${code}"></span><span id="statusTxt_${code}" style="font-size:11px;color:#e74c3c;">En attente</span></td>
+                <td><code style="background:#f5f5f5;padding:3px 8px;border-radius:4px;font-size:13px;">${code}</code></td>
+                <td style="font-size:12px;color:#555;max-width:200px;">${desc}</td>
+                <td>
+                    <input type="text"
+                        id="art_${code}"
+                        placeholder="ex: A000108"
+                        value=""
+                        oninput="onMappingInput(this, '${code}')"
+                        style="text-transform:uppercase;">
+                </td>
+                <td>
+                    <input type="text"
+                        id="nom_${code}"
+                        placeholder="ex: Sucre 4g x750"
+                        value="${nomsProduits[code]||''}"
+                        style="width:180px;">
+                </td>
+            </tr>
+        `;
+    });
+
+    html += `</tbody></table>`;
+    container.innerHTML = html;
+}
+
+function onMappingInput(inp, code){
+    const val = inp.value.trim().toUpperCase();
+    inp.value = val;
+    const dot       = document.getElementById(`dot_${code}`);
+    const statusTxt = document.getElementById(`statusTxt_${code}`);
+    // Valide format Axxxxxx
+    const valid = /^A\d{6}$/.test(val);
+    inp.className = val === "" ? "" : (valid ? "valid" : "invalid");
+    if(valid){
+        dot.className = "status-dot dot-ok";
+        statusTxt.style.color = "#28a745";
+        statusTxt.textContent = "Prêt";
+    } else {
+        dot.className = "status-dot dot-nok";
+        statusTxt.style.color = "#e74c3c";
+        statusTxt.textContent = val === "" ? "En attente" : "Format invalide";
+    }
+}
+
+// Applique les mappings saisis → met à jour mapProduits + re-parse toutes les factures
+function applyMappingEdits(){
+    const unmappedCodes = new Set();
+    factures.forEach(f => {
+        (f.lines||[]).forEach(l => { if(!l.article) unmappedCodes.add(l.codePdf); });
+    });
+
+    let applied = 0;
+    unmappedCodes.forEach(code => {
+        const inp = document.getElementById(`art_${code}`);
+        const nomInp = document.getElementById(`nom_${code}`);
+        if(inp){
+            const val = inp.value.trim().toUpperCase();
+            if(/^A\d{6}$/.test(val)){
+                mapProduits[code] = val;
+                if(nomInp && nomInp.value.trim()) nomsProduits[code] = nomInp.value.trim();
+                applied++;
+            }
+        }
+    });
+
+    if(applied === 0){
+        alert("⚠️ Aucun article valide saisi. Format attendu : A suivi de 6 chiffres (ex: A000108)");
+        return;
+    }
+
+    // Re-parse toutes les factures avec le nouveau mapping
+    remapAllFactures();
+    save();
+    render();
+    updateMappingBadge();
+    renderMappingTable();
+
+    alert(`✅ ${applied} article(s) ajouté(s) au mapping.\nLes factures ont été remises à jour.\n\nPensez à cliquer sur "Exporter HTML mis à jour" pour sauvegarder le nouveau mapping de façon permanente.`);
+}
+
+// ── EXPORT HTML MIS À JOUR ──
+function exportNewHTML(){
+    // Lit le source HTML actuel
+    const source = document.documentElement.outerHTML;
+
+    // Sérialise le mapping actuel
+    const mappingJson = JSON.stringify(mapProduits, null, 4);
+    const nomsJson    = JSON.stringify(nomsProduits, null, 4);
+
+    // Remplace le bloc let mapProduits = { ... };
+    const newSource = source
+        .replace(
+            /let mapProduits = \{[\s\S]*?\};/,
+            `let mapProduits = ${mappingJson};`
+        )
+        .replace(
+            /const nomsProduits = \{[\s\S]*?\};/,
+            `const nomsProduits = ${nomsJson};`
+        );
+
+    const blob = new Blob([newSource], { type:"text/html;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "import-factures-episaveurs.html";
+    a.click();
+
+    setTimeout(() => {
+        alert("✅ Fichier HTML téléchargé !\n\n👉 Remplacez l'ancien fichier par ce nouveau.\n👉 Actualisez la page (F5).\nLes produits seront désormais reconnus automatiquement.");
+    }, 300);
+}
+
+// ── RENDER CARTES ──
+function render(){
+    const container = document.getElementById("facturesContainer");
+    container.innerHTML = "";
+
+    if(factures.length === 0){
+        container.innerHTML = `<p style="color:#999;text-align:center;grid-column:1/-1;padding:40px;">Aucune facture chargée.</p>`;
+        return;
+    }
+
+    factures.forEach(f => {
+        const lines    = f.lines || [];
+        const mapped   = lines.filter(l => l.article).length;
+        const unmapped = lines.filter(l => !l.article).length;
+        const isAvoir  = f.header.isAvoir === "true" || f.header.isAvoir === true;
+        const blocked  = unmapped > 0;
+
+        const card = document.createElement("div");
+        card.className = "card" + (isAvoir?" avoir":"") + (f.status==="done"?" done-card":"");
+
+        card.innerHTML = `
+            <h3>🧾 Facture ${f.header.facture||"?"}</h3>
+            <div class="fname">${f.name}</div>
+            <div class="file-header">${buildHeaderString(f.header)}</div>
+            ${blocked
+                ? `<div class="warn-block">⚠️ ${unmapped} produit(s) non mappé(s) — export bloqué.<br>
+                   <span style="cursor:pointer;text-decoration:underline;color:#4a90e2;" onclick="switchTab('mapping')">→ Aller au gestionnaire de mapping</span></div>`
+                : `<div class="ok-block">✅ Tous les produits sont mappés — export disponible.</div>`
+            }
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">
+                📦 ${lines.length} lignes —
+                <span style="color:#27ae60">✔ ${mapped} mappées</span>
+                ${unmapped>0?`<span style="color:#e74c3c;margin-left:4px;">⚠ ${unmapped} non mappées</span>`:""}
+            </div>
+            ${isAvoir?`<div class="badge-avoir">AVOIR</div>`:""}
+            <div class="actions">
+                <button class="btn-download" ${blocked?"disabled title='Résoudre les produits non mappés d\\'abord'":""} onclick="${blocked?"":"download('"+f.id+"')"}">
+                    ${blocked?"🔒 TXT bloqué":"⬇ TXT"}
+                </button>
+                <button class="btn-view" onclick="viewFacture('${f.id}')">👁 Éditer</button>
+                <button class="btn-done" onclick="done('${f.id}')">✔ OK</button>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+// ── POPUP ÉDITION ──
+function viewFacture(id){
+    currentEdit = factures.find(x => x.id == id);
+    if(!currentEdit) return;
+    if(!currentEdit.lines || currentEdit.lines.length === 0)
+        currentEdit.lines = parseLines(currentEdit.text);
+    renderHeaderFields();
+    renderLinesTable();
+    refreshPreview();
+    document.getElementById("popup").style.display = "flex";
+}
+
+const headerLabels = {
+    date:"Date (AAAAMMJJ)", facture:"N° Facture", fournisseur:"Fournisseur",
+    client:"Client ID", unite:"Unité", totalHT:"Total HT",
+    totalTVA:"Total TVA", totalTTC:"Net à payer", isAvoir:"Avoir (true/false)"
+};
+
+function renderHeaderFields(){
+    const h = currentEdit.header;
+    const grid = document.getElementById("headerFields");
+    grid.innerHTML = "";
+    for(const key in h){
+        const div = document.createElement("div");
+        div.className = "field-block";
+        div.innerHTML = `<label>${headerLabels[key]||key}</label>
+            <input data-key="${key}" value="${h[key]}" oninput="onHeaderChange(this)">`;
+        grid.appendChild(div);
+    }
+}
+
+function onHeaderChange(inp){
+    const key = inp.dataset.key;
+    currentEdit.header[key] = inp.value.trim().replace(",",".");
+    if(key === "totalHT" || key === "totalTTC"){
+        const ht  = parseFloat(currentEdit.header.totalHT  || 0);
+        const ttc = parseFloat(currentEdit.header.totalTTC || 0);
+        currentEdit.header.totalTVA = (ttc - ht).toFixed(2);
+        currentEdit.header.isAvoir  = String(ht < 0 || ttc < 0);
+        const tvaInp = document.querySelector('[data-key="totalTVA"]');
+        if(tvaInp) tvaInp.value = currentEdit.header.totalTVA;
+        const avoirInp = document.querySelector('[data-key="isAvoir"]');
+        if(avoirInp) avoirInp.value = currentEdit.header.isAvoir;
+    }
+    refreshPreview();
+}
+
+function renderLinesTable(){
+    const tbody = document.getElementById("linesBody");
+    tbody.innerHTML = "";
+    const lines = currentEdit.lines || [];
+
+    if(lines.length === 0){
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#e74c3c;padding:20px;">
+            ⚠️ Aucune ligne détectée. Vérifiez le format du PDF.</td></tr>`;
+        return;
+    }
+
+    lines.forEach((l, i) => {
+        const nom    = nomsProduits[l.codePdf] || descriptionsPdf[l.codePdf] || "— inconnu —";
+        const mapped = !!l.article;
+        const mt     = (parseFloat(l.qte||0) * parseFloat(l.pu||0)).toFixed(2);
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td style="color:#aaa;font-size:11px;">${(i+1)*1000}</td>
+            <td><code style="background:#f5f5f5;padding:2px 6px;border-radius:3px;font-size:12px;">${l.codePdf}</code></td>
+            <td>
+                ${mapped?`<span class="tag-mapped">${l.article}</span>`:`<span class="tag-unmapped">Non mappé</span>`}
+                <br>
+                <input data-idx="${i}" data-field="article" value="${l.article}"
+                    placeholder="A000108" style="width:90px;margin-top:3px;" oninput="onLineChange(this)">
+            </td>
+            <td style="font-size:12px;color:#555;max-width:150px;line-height:1.4;">${nom}</td>
+            <td><input data-idx="${i}" data-field="qte" value="${l.qte}" style="width:70px;" oninput="onLineChange(this)"></td>
+            <td><input data-idx="${i}" data-field="pu"  value="${l.pu}"  style="width:70px;" oninput="onLineChange(this)"></td>
+            <td>
+                <select data-idx="${i}" data-field="codeTVA" onchange="onLineChange(this)">
+                    <option value="003" ${l.codeTVA==="003"?"selected":""}>E1 → 5.5%</option>
+                    <option value="001" ${l.codeTVA==="001"?"selected":""}>E2 → 20%</option>
+                </select>
+            </td>
+            <td style="font-weight:bold;color:#333;" id="mt_${i}">${mt}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function onLineChange(inp){
+    const i     = parseInt(inp.dataset.idx);
+    const field = inp.dataset.field;
+    currentEdit.lines[i][field] = inp.value.trim().replace(",",".");
+    if(field === "qte" || field === "pu"){
+        const l  = currentEdit.lines[i];
+        const mt = (parseFloat(l.qte||0) * parseFloat(l.pu||0)).toFixed(2);
+        const cell = document.getElementById(`mt_${i}`);
+        if(cell) cell.textContent = mt;
+    }
+    if(field === "article") renderLinesTable();
+    refreshPreview();
+}
+
+function refreshPreview(){
+    document.getElementById("previewBox").textContent = buildTxt(currentEdit);
+}
+
+function saveEdit(){
+    save(); render(); updateMappingBadge(); closePopup();
+}
+function closePopup(){
+    document.getElementById("popup").style.display = "none";
+}
+
+// ── DOWNLOAD ──
+function download(id){
+    const f = factures.find(x => x.id == id);
+    if(!f) return;
+    const isAvoir = f.header.isAvoir === "true" || f.header.isAvoir === true;
+    if(isAvoir){ alert("⚠ AVOIR → traitement manuel requis"); return; }
+    if(hasUnmapped(f)){ alert("⚠ Produits non mappés — export bloqué.\nAllez dans l'onglet Mapping pour les résoudre."); return; }
+    if(!f.lines) f.lines = parseLines(f.text);
+    const blob = new Blob([buildTxt(f)], { type:"text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `facture_${f.header.facture||"export"}.txt`;
+    a.click();
+}
+
+function done(id){
+    const f = factures.find(x => x.id == id);
+    f.status = f.status === "done" ? "new" : "done";
+    save(); render();
+}
+
+function save(){
+    try { sessionStorage.setItem("factures", JSON.stringify(factures)); } catch(e){}
+}
+
+render();
+updateMappingBadge();
+
+// ── DOSSIER & TÉLÉCHARGEMENT GLOBAL ──
+
+// Référence au dossier choisi via File System Access API (Chrome/Edge)
+let pickedFolderHandle = null;
+
+// Retourne le nom du dossier du jour
+function folderName(){
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,"0");
+    const j = String(d.getDate()).padStart(2,"0");
+    return `imports_factures_${y}${m}${j}`;
+}
+
+// Mise à jour du statut affiché dans la topbar
+function updateFolderStatus(){
+    const el = document.getElementById("folderStatus");
+    if(pickedFolderHandle){
+        el.innerHTML = `📁 <strong>${pickedFolderHandle.name}</strong>`;
+    } else {
+        el.textContent = "Aucun dossier sélectionné";
+    }
+}
+
+// ── Bouton "📁 Dossier" ── (File System Access API — Chrome/Edge uniquement)
+async function pickFolder(){
+    if(!window.showDirectoryPicker){
+        alert("⚠️ Votre navigateur ne supporte pas la sélection de dossier.\n\nUtilisez Chrome ou Edge pour cette fonctionnalité.\n\nSinon, utilisez '⬇ Tout télécharger' qui génère un ZIP avec le dossier inclus.");
+        return;
+    }
+    try {
+        pickedFolderHandle = await window.showDirectoryPicker({ mode:"readwrite" });
+        updateFolderStatus();
+    } catch(e){
+        if(e.name !== "AbortError") console.error(e);
+    }
+}
+
+// ── Bouton "⬇ Tout télécharger" ──
+async function downloadAll(){
+    // Vérifie qu'il y a des factures prêtes
+    const ready = factures.filter(f => {
+        const isAvoir = f.header.isAvoir === "true" || f.header.isAvoir === true;
+        return !isAvoir && !hasUnmapped(f);
+    });
+
+    if(factures.length === 0){
+        alert("⚠️ Aucune facture chargée."); return;
+    }
+    if(ready.length === 0){
+        alert("⚠️ Aucune facture prête à l'export.\nRésolvez d'abord les produits non mappés dans l'onglet Mapping."); return;
+    }
+
+    const blocked = factures.filter(f => {
+        const isAvoir = f.header.isAvoir === "true" || f.header.isAvoir === true;
+        return !isAvoir && hasUnmapped(f);
+    });
+
+    if(blocked.length > 0){
+        const go = confirm(`⚠️ ${blocked.length} facture(s) non mappée(s) seront ignorées.\n${ready.length} facture(s) seront exportées.\n\nContinuer ?`);
+        if(!go) return;
+    }
+
+    // ── Mode A : File System Access API (Chrome/Edge + dossier sélectionné) ──
+    if(pickedFolderHandle && window.showDirectoryPicker){
+        await downloadAllToFolder(ready);
+    } else {
+        // ── Mode B : ZIP téléchargé ──
+        await downloadAllAsZip(ready);
+    }
+}
+
+// Mode A — écrit directement dans le dossier choisi
+async function downloadAllToFolder(ready){
+    const folderStatus = document.getElementById("folderStatus");
+    let written = 0;
+    try {
+        for(const f of ready){
+            const fname = `facture_${f.header.facture || f.id}.txt`;
+            const txt   = buildTxt(f);
+            const fh    = await pickedFolderHandle.getFileHandle(fname, { create:true });
+            const ws    = await fh.createWritable();
+            await ws.write(txt);
+            await ws.close();
+            written++;
+        }
+        alert(`✅ ${written} fichier(s) enregistré(s) dans :\n📁 ${pickedFolderHandle.name}`);
+    } catch(e){
+        console.error(e);
+        alert("❌ Erreur lors de l'écriture.\nEssayez de re-sélectionner le dossier.");
+    }
+}
+
+// Mode B — génère un ZIP contenant le dossier imports_factures_YYYYMMDD/
+async function downloadAllAsZip(ready){
+    if(typeof JSZip === "undefined"){
+        alert("❌ JSZip non chargé. Vérifiez votre connexion internet."); return;
+    }
+
+    const zip    = new JSZip();
+    const folder = zip.folder(folderName());
+
+    ready.forEach(f => {
+        const fname = `facture_${f.header.facture || f.id}.txt`;
+        folder.file(fname, buildTxt(f));
+    });
+
+    const blob = await zip.generateAsync({ type:"blob", compression:"DEFLATE" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${folderName()}.zip`;
+    a.click();
+
+    setTimeout(() => {
+        alert(`✅ ZIP téléchargé : ${folderName()}.zip\n\n👉 Extraia o ZIP — ele já contém a pasta "${folderName()}" com ${ready.length} ficheiro(s) dentro.\n\n💡 Dica: Use o botão "📁 Dossier" (Chrome/Edge) para escrever diretamente numa pasta existente sem ZIP.`);
+    }, 400);
+}
+
+updateFolderStatus();
+</script><input type="file" accept="application/pdf" multiple="" style="display: none;">
+
+
+</body></html>
