@@ -203,6 +203,131 @@ body { font-family: Arial; background:#f5f7fa; padding:0; margin:0; }
     padding:14px; border-radius:8px;
     white-space:pre; overflow-x:auto; max-height:200px; overflow-y:auto;
 }
+
+/* ── INDEXATION TAB ── */
+.idx-layout {
+    display:grid;
+    grid-template-columns: 1fr 340px;
+    gap:20px;
+    height: calc(100vh - 160px);
+    min-height: 500px;
+}
+.idx-viewer-panel {
+    display:flex; flex-direction:column; gap:12px;
+    background:white; border-radius:12px; padding:16px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.08);
+    overflow:hidden;
+}
+.idx-viewer-panel .viewer-top {
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    padding-bottom:12px; border-bottom:1px solid #eee;
+}
+.idx-viewer-panel .viewer-top label {
+    font-size:12px; color:#888; white-space:nowrap; font-weight:bold;
+}
+.idx-code-input {
+    flex:1; min-width:180px;
+    border:2px solid #ddd; border-radius:8px;
+    padding:8px 12px; font-size:14px; font-weight:bold;
+    outline:none; font-family:monospace; letter-spacing:1px;
+    transition: border-color 0.2s, background 0.2s;
+}
+.idx-code-input:focus { border-color:#4a90e2; }
+.idx-code-input.filled { border-color:#28a745; background:#f0fff4; }
+.idx-code-input::placeholder { font-weight:normal; letter-spacing:0; color:#ccc; }
+
+.btn-idx-dl {
+    background:#28a745; color:white; border:none;
+    padding:8px 16px; border-radius:7px; cursor:pointer;
+    font-size:13px; font-weight:bold; white-space:nowrap;
+}
+.btn-idx-dl:disabled { background:#ccc; cursor:not-allowed; }
+
+#pdfViewer {
+    flex:1; border:none; border-radius:8px;
+    background:#f0f0f0;
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden; position:relative;
+}
+#pdfCanvas {
+    max-width:100%; max-height:100%;
+    display:block; border-radius:6px;
+    box-shadow:0 2px 12px rgba(0,0,0,0.15);
+}
+.pdf-placeholder {
+    text-align:center; color:#aaa; font-size:15px; padding:40px;
+}
+.pdf-nav {
+    display:flex; align-items:center; gap:10px;
+    justify-content:center; padding-top:8px;
+    font-size:13px; color:#555;
+}
+.pdf-nav button {
+    background:#e0e0e0; border:none; border-radius:5px;
+    padding:4px 12px; cursor:pointer; font-size:13px;
+}
+.pdf-nav button:hover { background:#ccc; }
+
+/* ── RIGHT LIST ── */
+.idx-list-panel {
+    display:flex; flex-direction:column; gap:0;
+    background:white; border-radius:12px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.08);
+    overflow:hidden;
+}
+.idx-list-header {
+    padding:14px 16px; border-bottom:2px solid #eee;
+    display:flex; align-items:center; justify-content:space-between;
+    background:#f8f9fa; border-radius:12px 12px 0 0;
+}
+.idx-list-header h3 { margin:0; font-size:14px; color:#333; }
+.idx-list-scroll { flex:1; overflow-y:auto; }
+
+.idx-item {
+    display:flex; align-items:center; gap:10px;
+    padding:10px 14px; cursor:pointer;
+    border-bottom:1px solid #f0f0f0;
+    transition: background 0.15s;
+    position:relative;
+}
+.idx-item:hover { background:#f5f9ff; }
+.idx-item.active { background:#eef5ff; border-left:3px solid #4a90e2; }
+.idx-item.done   { border-left:3px solid #28a745; }
+
+.idx-status-dot {
+    width:10px; height:10px; border-radius:50%; flex-shrink:0;
+    transition: background 0.2s;
+}
+.idx-status-dot.empty   { background:#f39c12; }
+.idx-status-dot.filled  { background:#28a745; }
+
+.idx-item-info { flex:1; overflow:hidden; }
+.idx-item-facture { font-size:13px; font-weight:bold; color:#333; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.idx-item-name    { font-size:11px; color:#999; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.idx-item-code    { font-size:11px; font-family:monospace; color:#28a745; font-weight:bold; margin-top:2px; }
+
+.idx-list-footer {
+    padding:12px 16px; border-top:2px solid #eee;
+    background:#f8f9fa; border-radius:0 0 12px 12px;
+}
+.btn-idx-dl-all {
+    width:100%; background:#8e44ad; color:white; border:none;
+    padding:12px; border-radius:8px; cursor:pointer;
+    font-size:14px; font-weight:bold; transition:background 0.2s;
+}
+.btn-idx-dl-all:hover:not(:disabled) { background:#7d3c98; }
+.btn-idx-dl-all:disabled { background:#ccc; color:#888; cursor:not-allowed; }
+.idx-progress-bar {
+    height:4px; background:#e0e0e0; border-radius:2px; margin-bottom:10px; overflow:hidden;
+}
+.idx-progress-fill {
+    height:100%; background:linear-gradient(90deg,#28a745,#4a90e2);
+    border-radius:2px; transition:width 0.4s ease;
+}
+.idx-no-file {
+    color:#f39c12; font-size:11px; margin-top:2px; font-style:italic;
+}
+
 </style>
 </head>
 <body>
@@ -225,6 +350,10 @@ body { font-family: Arial; background:#f5f7fa; padding:0; margin:0; }
     <div class="tab active" onclick="switchTab('mapping')" id="tabMapping">
         🗂 Mapping Produits
         <span class="badge-tab" id="mappingBadge" style="display: none;">7</span>
+    </div>
+    <div class="tab" onclick="switchTab('indexation')" id="tabIndexation">
+        📑 Indexation
+        <span class="badge-tab" id="indexationBadge" style="display:none;background:#f39c12;">0</span>
     </div>
 </div>
 
@@ -723,6 +852,55 @@ body { font-family: Arial; background:#f5f7fa; padding:0; margin:0; }
     <div id="mappingTableContainer"><div class="empty-state">✅ Tous les produits sont mappés !<br>Vous pouvez télécharger vos fichiers TXT.</div></div>
 </div>
 
+<!-- TAB: INDEXATION -->
+<div class="tab-content" id="tab-indexation">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+        <div>
+            <h2 style="margin:0;font-size:16px;color:#333;">📑 Indexation — Renommage des PDF</h2>
+            <div style="font-size:12px;color:#888;margin-top:3px;">Après import dans Sage, collez le code X3 généré pour chaque facture puis téléchargez les PDF renommés.</div>
+        </div>
+        <div style="font-size:13px;color:#555;" id="idxSummary"></div>
+    </div>
+
+    <div class="idx-layout">
+        <!-- GAUCHE: viewer -->
+        <div class="idx-viewer-panel">
+            <div class="viewer-top">
+                <label>Code X3 :</label>
+                <input type="text" id="idxCodeInput" class="idx-code-input"
+                    placeholder="ex: FASPS-AIDER2605-0025"
+                    oninput="onIdxCodeInput(this.value)"
+                    onkeydown="if(event.key==='Enter'){idxConfirmCode();idxSelectNext();}">
+                <button class="btn-idx-dl" id="btnIdxDlOne" onclick="idxDownloadOne()" disabled>⬇ PDF</button>
+                <button class="btn-idx-dl" onclick="idxConfirmCode()" style="background:#4a90e2;">✔ Valider</button>
+            </div>
+            <div id="pdfViewer">
+                <div class="pdf-placeholder">👆 Sélectionnez une facture dans la liste →</div>
+            </div>
+            <div class="pdf-nav" id="pdfNav" style="display:none;">
+                <button onclick="idxPdfPrev()">◀</button>
+                <span id="pdfPageInfo">Page 1 / 1</span>
+                <button onclick="idxPdfNext()">▶</button>
+            </div>
+        </div>
+
+        <!-- DROITE: liste -->
+        <div class="idx-list-panel">
+            <div class="idx-list-header">
+                <h3>📋 Factures</h3>
+                <span id="idxListCount" style="font-size:12px;color:#888;"></span>
+            </div>
+            <div class="idx-list-scroll" id="idxList"></div>
+            <div class="idx-list-footer">
+                <div class="idx-progress-bar"><div class="idx-progress-fill" id="idxProgressFill" style="width:0%"></div></div>
+                <button class="btn-idx-dl-all" id="btnIdxDlAll" onclick="idxDownloadAll()" disabled>
+                    📥 Télécharger tout en ZIP
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- POPUP ÉDITION -->
 <div id="popup">
   <div class="popup-content">
@@ -866,8 +1044,9 @@ function switchTab(name){
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
     document.getElementById('tab-' + name).classList.add('active');
     const tabs = document.querySelectorAll('.tab');
-    if(name === 'factures') tabs[0].classList.add('active');
-    if(name === 'mapping')  { tabs[1].classList.add('active'); renderMappingTable(); }
+    if(name === 'factures')   tabs[0].classList.add('active');
+    if(name === 'mapping')    { tabs[1].classList.add('active'); renderMappingTable(); }
+    if(name === 'indexation') { tabs[2].classList.add('active'); renderIdxList(); }
 }
 
 // ── Drop zone ──
@@ -908,9 +1087,9 @@ async function handleFiles(files){
         const header = buildHeader(text);
         const lines  = parseLines(text);
         collectDescriptions(text); // capture descriptions des non-mappés
-        factures.push({ id: Date.now() + Math.random(), name: file.name, status:"new", text, header, lines });
+        factures.push({ id: Date.now() + Math.random(), name: file.name, status:"new", text, header, lines, file: file, codeX3: "" });
     }
-    save(); render(); updateMappingBadge();
+    save(); render(); updateMappingBadge(); updateIndexationBadge();
     dropZone.textContent = "👉 Glissez vos PDF ici ou cliquez pour sélectionner";
 }
 
@@ -1529,6 +1708,232 @@ async function downloadAllAsZip(ready){
 }
 
 updateFolderStatus();
+
+// ══════════════════════════════════════════════
+// ── INDEXATION / RENOMMAGE ──
+// ══════════════════════════════════════════════
+
+let idxCurrentId = null;
+let idxPdfDoc    = null;
+let idxPdfPage   = 1;
+let idxPdfTotal  = 1;
+
+function updateIndexationBadge(){
+    const withFile = factures.filter(f => f.file).length;
+    const coded    = factures.filter(f => f.codeX3 && f.codeX3.trim()).length;
+    const badge    = document.getElementById("indexationBadge");
+    if(!badge) return;
+    const missing = withFile - coded;
+    if(missing > 0){
+        badge.textContent = missing;
+        badge.style.display = "inline";
+    } else {
+        badge.style.display = "none";
+    }
+}
+
+function renderIdxList(){
+    const container = document.getElementById("idxList");
+    const countEl   = document.getElementById("idxListCount");
+    const summary   = document.getElementById("idxSummary");
+    if(!container) return;
+
+    const withFile = factures.filter(f => f.file);
+    const coded    = withFile.filter(f => f.codeX3 && f.codeX3.trim()).length;
+    const total    = withFile.length;
+
+    if(countEl) countEl.textContent = `${coded}/${total} indexées`;
+    if(summary) summary.textContent = `${coded} / ${total} factures avec code X3`;
+
+    const pct = total > 0 ? Math.round((coded/total)*100) : 0;
+    const fill = document.getElementById("idxProgressFill");
+    if(fill) fill.style.width = pct + "%";
+
+    const btnAll = document.getElementById("btnIdxDlAll");
+    if(btnAll){
+        btnAll.disabled = (coded === 0);
+        btnAll.textContent = coded > 0
+            ? `📥 Télécharger ${coded} PDF renommé${coded>1?"s":""} (ZIP)`
+            : "📥 Télécharger tout en ZIP";
+    }
+
+    if(total === 0){
+        container.innerHTML = `<div style="text-align:center;padding:40px 20px;color:#aaa;font-size:14px;">
+            Aucun PDF chargé.<br><span style="font-size:12px;">Importez des factures dans l'onglet 🧾 Factures.</span></div>`;
+        return;
+    }
+
+    container.innerHTML = "";
+    withFile.forEach(f => {
+        const hascode  = !!(f.codeX3 && f.codeX3.trim());
+        const isActive = f.id == idxCurrentId;
+
+        const div = document.createElement("div");
+        div.className = "idx-item" + (isActive?" active":"") + (hascode?" done":"");
+        div.onclick = () => idxSelectFacture(f.id);
+        div.innerHTML = `
+            <div class="idx-status-dot ${hascode?"filled":"empty"}"></div>
+            <div class="idx-item-info">
+                <div class="idx-item-facture">🧾 ${f.header.facture || f.name}</div>
+                <div class="idx-item-name">${f.name}</div>
+                ${hascode
+                    ? `<div class="idx-item-code">✅ ${f.codeX3}</div>`
+                    : `<div class="idx-no-file">⏳ Code X3 non renseigné</div>`
+                }
+            </div>
+            ${hascode ? `<button onclick="event.stopPropagation();idxDownloadOneDirect('${f.id}')" style="background:#28a745;color:white;border:none;border-radius:5px;padding:4px 8px;cursor:pointer;font-size:11px;flex-shrink:0;">⬇</button>` : ""}
+        `;
+        container.appendChild(div);
+    });
+
+    updateIndexationBadge();
+}
+
+async function idxSelectFacture(id){
+    idxCurrentId = id;
+    const f = factures.find(x => x.id == id);
+    if(!f) return;
+
+    const inp = document.getElementById("idxCodeInput");
+    if(inp){
+        inp.value = f.codeX3 || "";
+        inp.className = "idx-code-input" + (f.codeX3 ? " filled" : "");
+        inp.focus();
+    }
+
+    const btn = document.getElementById("btnIdxDlOne");
+    if(btn) btn.disabled = !(f.codeX3 && f.file);
+
+    if(f.file){
+        await idxLoadPdf(f.file);
+    } else {
+        document.getElementById("pdfViewer").innerHTML =
+            `<div class="pdf-placeholder">⚠️ PDF original non disponible en mémoire.<br><small>Rechargez les fichiers pour utiliser le viewer.</small></div>`;
+        document.getElementById("pdfNav").style.display = "none";
+    }
+
+    renderIdxList();
+}
+
+async function idxLoadPdf(file){
+    const viewer = document.getElementById("pdfViewer");
+    viewer.innerHTML = `<div class="pdf-placeholder">⏳ Chargement...</div>`;
+    document.getElementById("pdfNav").style.display = "none";
+
+    try {
+        const arrayBuffer = await file.arrayBuffer();
+        idxPdfDoc   = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+        idxPdfTotal = idxPdfDoc.numPages;
+        idxPdfPage  = 1;
+        viewer.innerHTML = `<canvas id="pdfCanvas" style="max-width:100%;max-height:100%;display:block;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,0.15);"></canvas>`;
+        await idxRenderPage(idxPdfPage);
+        if(idxPdfTotal > 1) document.getElementById("pdfNav").style.display = "flex";
+    } catch(e){
+        console.error("PDF viewer:", e);
+        viewer.innerHTML = `<div class="pdf-placeholder">❌ Impossible d'afficher ce PDF.</div>`;
+    }
+}
+
+async function idxRenderPage(pageNum){
+    if(!idxPdfDoc) return;
+    const canvas  = document.getElementById("pdfCanvas");
+    if(!canvas) return;
+    const page    = await idxPdfDoc.getPage(pageNum);
+    const viewer  = document.getElementById("pdfViewer");
+    const vw = viewer.clientWidth  - 24;
+    const vh = viewer.clientHeight - 24;
+    const baseVP  = page.getViewport({ scale:1 });
+    const scale   = Math.min(vw / baseVP.width, vh / baseVP.height, 2);
+    const viewport = page.getViewport({ scale: Math.max(scale, 0.4) });
+    canvas.width  = viewport.width;
+    canvas.height = viewport.height;
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+    const pi = document.getElementById("pdfPageInfo");
+    if(pi) pi.textContent = `Page ${pageNum} / ${idxPdfTotal}`;
+}
+
+function idxPdfPrev(){ if(idxPdfPage>1){ idxPdfPage--; idxRenderPage(idxPdfPage); } }
+function idxPdfNext(){ if(idxPdfPage<idxPdfTotal){ idxPdfPage++; idxRenderPage(idxPdfPage); } }
+
+function onIdxCodeInput(val){
+    const clean = val.trim();
+    const inp = document.getElementById("idxCodeInput");
+    inp.className = "idx-code-input" + (clean ? " filled" : "");
+    if(idxCurrentId){
+        const f = factures.find(x => x.id == idxCurrentId);
+        if(f){
+            f.codeX3 = clean;
+            const btn = document.getElementById("btnIdxDlOne");
+            if(btn) btn.disabled = !(clean && f.file);
+        }
+    }
+    renderIdxList();
+}
+
+function idxConfirmCode(){
+    if(!idxCurrentId) return;
+    const f = factures.find(x => x.id == idxCurrentId);
+    if(!f) return;
+    f.codeX3 = (document.getElementById("idxCodeInput").value || "").trim();
+    renderIdxList();
+}
+
+function idxSelectNext(){
+    const withFile = factures.filter(f => f.file);
+    if(withFile.length === 0) return;
+    const idx = withFile.findIndex(f => f.id == idxCurrentId);
+    for(let i = 1; i <= withFile.length; i++){
+        const next = withFile[(idx + i) % withFile.length];
+        if(!next.codeX3){ idxSelectFacture(next.id); return; }
+    }
+    if(idx + 1 < withFile.length) idxSelectFacture(withFile[idx+1].id);
+}
+
+function idxDownloadOne(){
+    if(!idxCurrentId) return;
+    idxDownloadOneDirect(idxCurrentId);
+}
+
+function idxDownloadOneDirect(id){
+    const f = factures.find(x => x.id == id);
+    if(!f || !f.file || !f.codeX3) return;
+    const a = document.createElement("a");
+    a.href     = URL.createObjectURL(f.file);
+    a.download = `${f.codeX3.trim()}.pdf`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+async function idxDownloadAll(){
+    const ready = factures.filter(f => f.file && f.codeX3 && f.codeX3.trim());
+    if(ready.length === 0){ alert("⚠️ Aucune facture avec code X3 renseigné."); return; }
+
+    const missing = factures.filter(f => f.file && (!f.codeX3 || !f.codeX3.trim()));
+    if(missing.length > 0){
+        const go = confirm(`⚠️ ${missing.length} facture(s) sans code X3 seront ignorées.\n${ready.length} PDF seront inclus dans le ZIP.\n\nContinuer ?`);
+        if(!go) return;
+    }
+
+    if(typeof JSZip === "undefined"){ alert("❌ JSZip non chargé."); return; }
+
+    const zip = new JSZip();
+    for(const f of ready){
+        const data = await f.file.arrayBuffer();
+        zip.file(`${f.codeX3.trim()}.pdf`, data);
+    }
+
+    const blob = await zip.generateAsync({ type:"blob", compression:"DEFLATE" });
+    const a = document.createElement("a");
+    a.href     = URL.createObjectURL(blob);
+    a.download = `validation_pdf_${folderName()}.zip`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+
+    setTimeout(() => {
+        alert(`✅ ZIP téléchargé avec ${ready.length} PDF renommé(s) !\n\n📁 Fichiers :\n${ready.map(f => " • " + f.codeX3.trim() + ".pdf").join("\n")}\n\n👉 Envoyez ces PDF au SharePoint de votre chef.`);
+    }, 400);
+}
+
 </script><input type="file" accept="application/pdf" multiple="" style="display: none;">
 
 
