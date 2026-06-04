@@ -1147,7 +1147,7 @@ function buildHeader(text){
     "273632":"U24","273647":"U04","273651":"U10","377801":"U25",
     "273652":"U06","273653":"U17","273654":"U18","273655":"U02",
     "414792":"U02-10","273656":"U12","273657":"U07-10",
-    "288410":"U26","293293":"U16"
+    "288410":"U26","293293":"U16","273481":"U09"
   };
 
   const unite = mapUnite[clientId] || "U00";
@@ -1213,15 +1213,19 @@ function buildTxt(f){
 
     let txt = buildHeaderString(f.header) + CRLF;
 
-    const unite = f.header.unite;
+    // 👇 NOVA CONDIÇÃO
+    let unite = f.header.unite;
+
+    if(f.header.client === "357699"){
+        unite = "1000000849";
+    }
+
     let idx = 1000;
 
     (f.lines || []).forEach(l => {
 
         if(!l.article) return;
 
-        // Normaliza QTE: remove zeros decimais desnecessários
-        // ex: "72.000" → "72"  |  "6.500" → "6.5"  |  "0.180" → "0.18" (PU fica intacto)
         const qteNorm = parseFloat(l.qte).toString();
 
         txt += `L;${idx};${l.article};${qteNorm};${unite};${l.pu};1;${l.codeTVA}${CRLF}`;
@@ -1229,7 +1233,6 @@ function buildTxt(f){
         idx += 1000;
     });
 
-    // Linha L; final SEM \r\n depois — exactamente como o Sage espera
     txt += `L;`;
 
     return txt;
